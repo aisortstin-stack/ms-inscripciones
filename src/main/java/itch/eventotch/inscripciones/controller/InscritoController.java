@@ -111,6 +111,13 @@ public class InscritoController {
 		return ResponseEntity.ok(inscritoService.listarSolicitudesPorUsuario(usuarioId));
 	}
 
+	// El invitado/docente retira su propia solicitud pendiente
+	@PatchMapping("/solicitudes/{id}/cancelar")
+	public ResponseEntity<ValidacionInscripcionDto> cancelarSolicitud(@PathVariable Long id,
+			@AuthenticationPrincipal UsuarioAutenticado yo) {
+		return ResponseEntity.ok(inscritoService.cancelarSolicitud(id, yo.usuarioId(), yo.esAdministrador()));
+	}
+
 	// ORGANIZADOR/ADMINISTRADOR acepta o deniega
 	@PatchMapping("/solicitudes/{id}/resolver")
 	public ResponseEntity<ValidacionInscripcionDto> resolver(@PathVariable Long id,

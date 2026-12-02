@@ -40,6 +40,7 @@ public class ValidacionInscripcion {
     private String motivo;
 
     public enum EstadoValidacion {
-        PENDIENTE, ACEPTADO, DENEGADO
+        // CANCELADO: el propio solicitante la retiro antes de que la resolvieran
+        PENDIENTE, ACEPTADO, DENEGADO, CANCELADO
     }
 }

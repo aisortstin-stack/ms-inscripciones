@@ -27,6 +27,8 @@ public interface InscritoService {
 
 	ValidacionInscripcionDto resolverSolicitud(Long validacionId, ResolverValidacionDto resolucion, Long resolutorId);
 
+	ValidacionInscripcionDto cancelarSolicitud(Long validacionId, Long usuarioId, boolean esAdministrador);
+
 	List<ValidacionInscripcionDto> listarSolicitudesPendientes();
 
 	List<ValidacionInscripcionDto> listarSolicitudesPorUsuario(Long usuarioId);

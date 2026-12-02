@@ -192,12 +192,19 @@ public class InscritoServiceImpl implements InscritoService {
 		Inscripcion i = inscritoRepository.findById(id).orElseThrow(
 				() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inscripción no encontrada con ID: " + id));
 
+		// Cancelar dos veces subiria a otra persona de la lista de espera y se pasaria el cupo
+		if (i.getEstado() == EstadoInscripcion.CANCELADO) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "La inscripción ya estaba cancelada");
+		}
+		// Solo un lugar INSCRITO libera cupo; si estaba en lista de espera nadie sube
+		boolean liberaCupo = i.getEstado() == EstadoInscripcion.INSCRITO;
+
 		i.setEstado(EstadoInscripcion.CANCELADO);
 		i.setEstatus(0);
 		inscritoRepository.save(i);
 
-		Optional<Inscripcion> enEspera = inscritoRepository
-				.findFirstByEventoIdAndEstadoAndEstatusOrderByFechaInscripcionAsc(i.getEventoId(),
+		Optional<Inscripcion> enEspera = !liberaCupo ? Optional.empty()
+				: inscritoRepository.findFirstByEventoIdAndEstadoAndEstatusOrderByFechaInscripcionAsc(i.getEventoId(),
 						EstadoInscripcion.EN_LISTA_ESPERA, 1);
 
 		if (enEspera.isPresent()) {
@@ -331,6 +338,35 @@ public class InscritoServiceImpl implements InscritoService {
 			v.setEstado(EstadoValidacion.DENEGADO);
 		}
 
+		return mapValidacionToDto(validacionRepository.save(v));
+	}
+
+	// El invitado o docente retira su propia solicitud mientras sigue PENDIENTE.
+	// Si ya la aceptaron, lo que se cancela es la inscripcion (PATCH /inscripciones/{id}/cancelar).
+	@Override
+	@Transactional
+	public ValidacionInscripcionDto cancelarSolicitud(Long validacionId, Long usuarioId, boolean esAdministrador) {
+		ValidacionInscripcion v = validacionRepository.findById(validacionId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+						"Solicitud no encontrada con ID: " + validacionId));
+
+		if (!esAdministrador && !v.getUsuarioId().equals(usuarioId)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes cancelar tus propias solicitudes");
+		}
+		if (v.getEstado() == EstadoValidacion.ACEPTADO) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"La solicitud ya fue aceptada: cancela tu inscripción al evento");
+		}
+		if (v.getEstado() != EstadoValidacion.PENDIENTE) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"La solicitud ya no está pendiente (estado=" + v.getEstado() + ")");
+		}
+
+		v.setEstado(EstadoValidacion.CANCELADO);
+		v.setFechaResolucion(LocalDateTime.now());
+		v.setResueltoPor(usuarioId);
+		v.setMotivo("Cancelada por el solicitante");
+		System.out.println(">>> [INSCRIPCIONES] Solicitud ID " + validacionId + " cancelada por usuario " + usuarioId);
 		return mapValidacionToDto(validacionRepository.save(v));
 	}
 

@@ -55,6 +55,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/v1/inscripciones/solicitudes/usuario/**").authenticated()
 						.requestMatchers(HttpMethod.PATCH, "/api/v1/inscripciones/solicitudes/*/resolver")
 						.hasAnyRole("ORGANIZADOR", "ADMINISTRADOR")
+						// Cada quien cancela solo la suya (lo revisa el servicio)
+						.requestMatchers(HttpMethod.PATCH, "/api/v1/inscripciones/solicitudes/*/cancelar")
+						.hasAnyRole("INVITADO", "DOCENTE", "ADMINISTRADOR")
 
 						// Inscripciones
 						.requestMatchers(HttpMethod.POST, "/api/v1/inscripciones")
@@ -63,8 +66,10 @@ public class SecurityConfig {
 						.hasAnyRole("ORGANIZADOR", "ADMINISTRADOR")
 						.requestMatchers(HttpMethod.GET, "/api/v1/inscripciones/evento/**")
 						.hasAnyRole("ORGANIZADOR", "ADMINISTRADOR")
+						// Invitados y docentes tambien: su inscripcion se crea al aceptar su solicitud.
+						// El controlador revisa que la inscripcion sea de quien la cancela.
 						.requestMatchers(HttpMethod.PATCH, "/api/v1/inscripciones/*/cancelar")
-						.hasAnyRole("ESTUDIANTE", "ADMINISTRADOR")
+						.hasAnyRole("ESTUDIANTE", "INVITADO", "DOCENTE", "ADMINISTRADOR")
 						.requestMatchers(HttpMethod.DELETE, "/api/v1/inscripciones/**").hasRole("ADMINISTRADOR")
 						.anyRequest().authenticated())
 				.addFilterBefore(new JwtAuthFilter(jwtService, validarSesion ? authClient : null),
